@@ -1,35 +1,27 @@
 use crate::app::types::*;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_wasm_bindgen::{from_value, to_value};
+use thiserror::Error;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "core"])]
-    async fn invoke(cmd: &str, args: JsValue) -> JsValue;
+    #[wasm_bindgen(catch, js_namespace = ["window", "__TAURI__", "core"])]
+    async fn invoke(cmd: &str, args: JsValue) -> Result<JsValue, JsValue>;
 
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "event"])]
     async fn listen(event: &str, handler: &Closure<dyn FnMut(JsValue)>) -> JsValue;
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ApiError {
-    Serialize(String),
-    Invoke(String),
-    Deserialize(String),
+    #[error("serialize error: {0}")]
+    Serialize(serde_wasm_bindgen::Error),
+    #[error("invoke error: {0:?}")]
+    Invoke(JsValue),
+    #[error("deserialize error: {0}")]
+    Deserialize(serde_wasm_bindgen::Error),
 }
-
-impl core::fmt::Display for ApiError {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            ApiError::Serialize(e) => write!(f, "serialize error: {e}"),
-            ApiError::Invoke(e) => write!(f, "invoke error: {e}"),
-            ApiError::Deserialize(e) => write!(f, "deserialize error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for ApiError {}
 
 async fn invoke_typed<Req, Resp>(cmd: &str, req: Option<&Req>) -> Result<Resp, ApiError>
 where
@@ -37,12 +29,12 @@ where
     Resp: DeserializeOwned,
 {
     let args = if let Some(r) = req {
-        to_value(r).map_err(|e| ApiError::Serialize(e.to_string()))?
+        to_value(r).map_err(ApiError::Serialize)?
     } else {
         JsValue::NULL
     };
-    let raw = invoke(cmd, args).await; // Tauri returns JsValue or rejection (handled in JS layer)
-    from_value(raw).map_err(|e| ApiError::Deserialize(e.to_string()))
+    let raw = invoke(cmd, args).await.map_err(ApiError::Invoke)?;
+    from_value(raw).map_err(ApiError::Deserialize)
 }
 
 // Public high-level API
@@ -72,10 +64,4 @@ pub async fn get_show_notifications_in_foreground() -> Result<ForegroundSettings
         None,
     )
     .await
-}
-
-// Event listening helper. Consumes closure and leaks it intentionally to keep it alive for app lifetime.
-pub async fn listen_event(event: &str, handler: Closure<dyn FnMut(JsValue)>) {
-    let _id = listen(event, &handler).await;
-    handler.forget();
 }

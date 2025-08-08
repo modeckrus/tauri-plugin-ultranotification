@@ -13,7 +13,7 @@
 
 ### Web версия
 ```bash
-cd examples/leptos-example
+cd examples/leptos-example/ui
 trunk serve
 ```
 
@@ -38,6 +38,6 @@ tauri android dev
 
 ## Структура
 
-- `src/app.rs` - основной UI компонент
+- `ui/src/app.rs` - основной UI компонент
 - `src-tauri/src/lib.rs` - Tauri приложение с подключенным плагином
-- `styles.css` - минималистичные стили
+- `ui/styles.css` - минималистичные стили

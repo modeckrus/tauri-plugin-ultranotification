@@ -1,11 +1,29 @@
 use crate::app::context::AppContext;
+use crate::app::listeners::setup_notification_listeners;
 use crate::app::tauri_api;
-use crate::app::types::*;
 use leptos::prelude::*;
+use leptos::reactive::spawn_local;
+use leptos_router::{components::A, hooks::use_navigate};
 
 #[component]
 pub fn HomePage() -> impl IntoView {
-    let ctx = use_context::<AppContext>().expect("AppContext provided");
+    // Create shared signals
+    let ctx = AppContext::new();
+    provide_context(ctx.clone());
+    let navigate = use_navigate();
+    // Setup listeners once at mount
+    Effect::new(move |_| {
+        let ctx_clone = ctx.clone();
+        let nav = {
+            let navigate = navigate.clone();
+            move |url: &str| {
+                navigate(url, Default::default());
+            }
+        };
+        spawn_local(async move {
+            setup_notification_listeners(ctx_clone, nav.clone()).await;
+        });
+    });
 
     let get_token = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();

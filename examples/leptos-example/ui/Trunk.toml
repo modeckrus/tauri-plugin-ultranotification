@@ -1,8 +1,7 @@
 [build]
-target = "index.html"
+target = "./index.html"
 
 [watch]
-ignore = ["./src-tauri"]
 
 [serve]
 port = 1420
