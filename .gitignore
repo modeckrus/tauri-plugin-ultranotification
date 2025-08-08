@@ -1,0 +1,39 @@
+/.vs
+.DS_Store
+.Thumbs.db
+*.sublime*
+.idea/
+debug.log
+package-lock.json
+.vscode/settings.json
+yarn.lock
+
+/.tauri
+/target
+Cargo.lock
+node_modules/
+
+dist-js
+dist
+
+# --- Added common IDE/tooling ignores ---
+.vscode/
+*.log
+
+# --- Env & secrets ---
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+key.properties
+local.properties
+signing.properties
+/google-services.json
+
+# --- Android / Gradle build artifacts (recursive) ---
+.gradle/
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
+**/captures/
