@@ -1,10 +1,18 @@
 [package]
 name = "tauri-plugin-ultranotification"
 version = "0.1.0"
-authors = ["You"]
-description = ""
+authors = ["Modeck Rus <modeckrus.official.page@gmail.com>"]
+description = "Cross‑platform Tauri plugin providing unified local & push (FCM) notification APIs for desktop and mobile."
 edition = "2021"
 rust-version = "1.77.2"
+readme = "README.md"
+repository = "https://github.com/modeckrus/tauri-plugin-ultranotification"
+homepage = "https://github.com/modeckrus/tauri-plugin-ultranotification"
+documentation = "https://docs.rs/tauri-plugin-ultranotification"
+license = "MIT OR Apache-2.0"
+# Valid crates.io categories: choose conservative relevant ones
+categories = ["gui"]
+keywords = ["tauri", "plugin", "notification", "push", "fcm"]
 exclude = ["/examples", "/dist-js", "/guest-js", "/node_modules"]
 links = "tauri-plugin-ultranotification"
 
@@ -13,5 +21,9 @@ tauri = { version = "2.7.0" }
 serde = "1.0"
 thiserror = "2"
 serde_json = "1"
+
 [build-dependencies]
 tauri-plugin = { version = "2.3.1", features = ["build"] }
+
+[features]
+# (зарезервировано для будущих optional возможностей)
