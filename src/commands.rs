@@ -82,3 +82,16 @@ pub(crate) async fn clear_notifications<R: Runtime>(app: AppHandle<R>) -> Result
     //TODO: real implementaion
     Ok(())
 }
+
+#[command]
+pub(crate) async fn drain_events<R: Runtime>(app: AppHandle<R>) -> Result<serde_json::Value> {
+    #[cfg(mobile)]
+    {
+        let v = app.ultranotification().drain_events()?;
+        Ok(v)
+    }
+    #[cfg(not(mobile))]
+    {
+        Ok(serde_json::json!({ "events": [] }))
+    }
+}

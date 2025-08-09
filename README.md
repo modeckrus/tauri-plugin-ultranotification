@@ -71,10 +71,66 @@ async function initPermissions() {
 ## Вклад
 Issue / PR приветствуются: <https://github.com/modeckrus/tauri-plugin-ultranotification>
 
+## Буфер событий (Android)
+
+Начиная с версии (добавьте номер), плагин буферизует ранние события, которые могли прийти до того как фронт подписался на live‑listeners.
+
+Буфер хранит до 200 последних событий (FIFO). Формат элемента буфера:
+```json
+{
+  "type": "token-received" | "notification-received" | "notification-click",
+  "timestamp": 1736538293123,
+  "delivered": false,
+  "payload": { ... оригинальный payload события ... }
+}
+```
+
+Команда для чтения и очистки буфера:
+```ts
+import { drainEvents } from "tauri-plugin-ultranotification";
+
+const events = await drainEvents();
+for (const ev of events) {
+  switch (ev.type) {
+    case "token-received":
+      console.log("Restored token:", ev.payload.token);
+      break;
+    case "notification-received":
+      console.log("Replay notification:", ev.payload);
+      break;
+    case "notification-click":
+      console.log("Replay click:", ev.payload);
+      break;
+  }
+}
+```
+
+Rust (wasm / leptos пример) — вызов через invoke:
+```rust
+let raw = invoke("plugin:ultranotification|drain_events", JsValue::NULL).await?;
+```
+
+Desktop сейчас возвращает пустой массив `events: []` (можно расширить при необходимости).
+
+Рекомендованный порядок инициализации на фронте:
+1. Вызвать `drainEvents()` сразу после старта.
+2. Реплейнуть события в те же обработчики, что используются для live listeners.
+3. Затем зарегистрировать live listeners (`onNotificationReceived`, `onTokenReceived`, `onNotificationClick`).
+
+Если требуется защищаться от двойной обработки (например, событие уже успело прийти live и попало в буфер), можно:
+- хранить локально максимальный обработанный `timestamp` и фильтровать
+- или использовать поле `delivered` (по умолчанию сейчас `false` — фронт решает, считать ли уже доставленным).
+
+Ограничения / замечания:
+- Буфер живёт только в памяти процесса (не переживает перезапуск приложения).
+- Размер буфера настраивается в Kotlin (константа `MAX_BUFFER_SIZE`).
+- Permission события (`permissionStateChange`) умышленно не буферизуются.
+
 ## План
-- [ ] iOS поддержка push
+- [ ] iOS поддержка push (и буферизация на iOS)
 - [ ] Каналы уведомлений / категории
 - [ ] Дополнительные payload данные
+- [ ] Persist буфера между запусками (опционально)
 
 ---
 Авторы: Modeck Rus

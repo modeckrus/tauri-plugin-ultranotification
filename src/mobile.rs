@@ -66,6 +66,12 @@ impl<R: Runtime> Ultranotification<R> {
             .unwrap_or(true))
     }
 
+    pub fn drain_events(&self) -> crate::Result<serde_json::Value> {
+        self.plugin
+            .run_mobile_plugin("drainEvents", ())
+            .map_err(Into::into)
+    }
+
     pub async fn show_notification(&self, notification: PushNotification) -> crate::Result<()> {
         // Try to call native layer (future enhancement: pass full struct)
         // For now we pass a minimal subset; native side can create a local notification.

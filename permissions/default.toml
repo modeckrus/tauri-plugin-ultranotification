@@ -6,6 +6,7 @@ permissions = [
     "allow-set-show-notifications-in-foreground",
     "allow-get-show-notifications-in-foreground",
     "allow-show-notification",
+    "allow-drain-events",
     "allow-registerListener",
     "allow-unregister-listener",
 ]

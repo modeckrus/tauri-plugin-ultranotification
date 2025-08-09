@@ -41,6 +41,25 @@ pub enum ApiError {
     Deserialize(serde_wasm_bindgen::Error),
 }
 
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct BufferedEvent {
+    #[serde(rename = "type")]
+    pub r#type: String,
+    pub timestamp: f64,
+    pub delivered: Option<bool>,
+    pub payload: serde_json::Value,
+}
+
+pub async fn drain_events() -> Result<Vec<BufferedEvent>, ApiError> {
+    let raw = invoke("plugin:ultranotification|drain_events", JsValue::NULL)
+        .await
+        .map_err(ApiError::Invoke)?;
+    if let Ok(events_val) = js_sys::Reflect::get(&raw, &JsValue::from_str("events")) {
+        from_value(events_val).map_err(ApiError::Deserialize)
+    } else {
+        Ok(vec![])
+    }
+}
 async fn invoke_typed<Req, Resp>(cmd: &str, req: Option<&Req>) -> Result<Resp, ApiError>
 where
     Req: Serialize,

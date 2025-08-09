@@ -31,6 +31,20 @@ export interface NotificationClickPayload {
   data?: Record<string, any>;
 }
 
+export interface BufferedEvent {
+  type: string;
+  timestamp: number;
+  delivered?: boolean;
+  payload: any;
+}
+
+export async function drainEvents(): Promise<BufferedEvent[]> {
+  const res = await invoke<{ events: BufferedEvent[] }>(
+    "plugin:ultranotification|drain_events",
+  );
+  return res.events ?? [];
+}
+
 // Core Functions
 export async function getToken(): Promise<TokenResult> {
   return await invoke<TokenResult>("plugin:ultranotification|get_token");

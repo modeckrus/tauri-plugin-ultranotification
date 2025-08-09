@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "set_show_notifications_in_foreground",
     "get_show_notifications_in_foreground",
     "show_notification",
+    "drain_events",
     "registerListener",
     "unregister_listener",
 ];

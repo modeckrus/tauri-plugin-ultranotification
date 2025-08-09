@@ -9,6 +9,7 @@ Default permissions for the plugin
 - `allow-set-show-notifications-in-foreground`
 - `allow-get-show-notifications-in-foreground`
 - `allow-show-notification`
+- `allow-drain-events`
 - `allow-registerListener`
 - `allow-unregister-listener`
 
@@ -20,6 +21,32 @@ Default permissions for the plugin
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`ultranotification:allow-drain-events`
+
+</td>
+<td>
+
+Enables the drain_events command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:deny-drain-events`
+
+</td>
+<td>
+
+Denies the drain_events command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

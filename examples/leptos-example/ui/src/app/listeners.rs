@@ -19,38 +19,43 @@ where
         .set("Setting up notification listeners...".to_string());
     let mut handles = ActiveListeners::new();
 
+    // 1. Replay buffered events before registering live listeners
+    if let Ok(buffered) = tauri_api::drain_events().await {
+        for ev in buffered {
+            match ev.r#type.as_str() {
+                "notification-received" => {
+                    if let Ok(parsed) =
+                        serde_json::from_value::<NotificationPayload>(ev.payload.clone())
+                    {
+                        handle_notification_received(&ctx, &nav, parsed);
+                    }
+                }
+                "token-received" => {
+                    if let Ok(parsed) = serde_json::from_value::<TokenPayload>(ev.payload.clone()) {
+                        ctx.token_msg.set(format!("Token: {}", parsed.token));
+                    }
+                }
+                "notification-click" => {
+                    if let Ok(parsed) =
+                        serde_json::from_value::<NotificationPayload>(ev.payload.clone())
+                    {
+                        handle_notification_click(&ctx, parsed);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // 2. Register live listeners
+
     // notification-received
     {
         let ctx_clone = ctx.clone();
         let nav_fn = nav.clone();
         let h = tauri_api::on_notification_received(
             move |notification_payload: NotificationPayload| {
-                leptos::logging::warn!("on_notification_received: {:?}", notification_payload);
-                let mut log_entry = String::new();
-                if let Some(notif) = &notification_payload.notification {
-                    log_entry.push_str(&format!(
-                        "{} - {}",
-                        notif.title.clone().unwrap_or_default(),
-                        notif.body.clone().unwrap_or_default()
-                    ));
-                } else {
-                    log_entry.push_str(&format!("Data: {:?}", notification_payload.data));
-                }
-                let mut logs = ctx_clone.notifications_log.get_untracked();
-
-                logs.push(log_entry.clone());
-                ctx_clone.notifications_log.set(logs);
-                ctx_clone.last_notification.set(log_entry);
-                if let Some(url_val) = notification_payload
-                    .data
-                    .as_object()
-                    .and_then(|m| m.get("url"))
-                    .and_then(|v| v.as_str())
-                {
-                    if url_val == "/notification" {
-                        nav_fn(url_val);
-                    }
-                }
+                handle_notification_received(&ctx_clone, &nav_fn, notification_payload);
             },
         )
         .await;
@@ -92,18 +97,7 @@ where
     {
         let ctx_clone4 = ctx.clone();
         if let Ok(l) = tauri_api::on_notification_click(move |payload: NotificationPayload| {
-            let mut log_entry = String::from("Click: ");
-            if let Some(notif) = &payload.notification {
-                log_entry.push_str(&format!(
-                    "{} - {}",
-                    notif.title.clone().unwrap_or_default(),
-                    notif.body.clone().unwrap_or_default()
-                ));
-            }
-            let mut logs = ctx_clone4.notifications_log.get();
-            logs.push(log_entry.clone());
-            ctx_clone4.notifications_log.set(logs);
-            ctx_clone4.last_notification.set(log_entry);
+            handle_notification_click(&ctx_clone4, payload);
         })
         .await
         {
@@ -124,4 +118,54 @@ impl ActiveListeners {
             notification_click: None,
         }
     }
+}
+
+// --- Helper handlers (shared by replay + live listeners) ---
+
+fn handle_notification_received<F: Fn(&str)>(
+    ctx: &AppContext,
+    nav: &F,
+    notification_payload: NotificationPayload,
+) {
+    leptos::logging::warn!("on_notification_received: {:?}", notification_payload);
+    let mut log_entry = String::new();
+    if let Some(notif) = &notification_payload.notification {
+        log_entry.push_str(&format!(
+            "{} - {}",
+            notif.title.clone().unwrap_or_default(),
+            notif.body.clone().unwrap_or_default()
+        ));
+    } else {
+        log_entry.push_str(&format!("Data: {:?}", notification_payload.data));
+    }
+    let mut logs = ctx.notifications_log.get_untracked();
+    logs.push(log_entry.clone());
+    ctx.notifications_log.set(logs);
+    ctx.last_notification.set(log_entry);
+
+    if let Some(url_val) = notification_payload
+        .data
+        .as_object()
+        .and_then(|m| m.get("url"))
+        .and_then(|v| v.as_str())
+    {
+        if url_val == "/notification" {
+            nav(url_val);
+        }
+    }
+}
+
+fn handle_notification_click(ctx: &AppContext, payload: NotificationPayload) {
+    let mut log_entry = String::from("Click: ");
+    if let Some(notif) = &payload.notification {
+        log_entry.push_str(&format!(
+            "{} - {}",
+            notif.title.clone().unwrap_or_default(),
+            notif.body.clone().unwrap_or_default()
+        ));
+    }
+    let mut logs = ctx.notifications_log.get();
+    logs.push(log_entry.clone());
+    ctx.notifications_log.set(logs);
+    ctx.last_notification.set(log_entry);
 }

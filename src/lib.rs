@@ -39,7 +39,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::request_permissions,
             commands::set_show_notifications_in_foreground,
             commands::get_show_notifications_in_foreground,
-            commands::show_notification
+            commands::show_notification,
+            commands::drain_events
         ])
         .setup(|app, api| {
             #[cfg(mobile)]
