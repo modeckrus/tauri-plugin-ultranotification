@@ -15,8 +15,12 @@ use leptos_router::{
     path,
 };
 
+use crate::app::context::AppContext;
+
 #[component]
 pub fn App() -> impl IntoView {
+    let ctx = AppContext::new();
+    provide_context(ctx.clone());
     view! {
         <Router>
         <Routes fallback=HomePage>

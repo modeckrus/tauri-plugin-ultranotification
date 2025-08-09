@@ -1,11 +1,18 @@
 <!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Tauri + Leptos App</title>
-    <link data-trunk rel="css" href="styles.css" />
-    <link data-trunk rel="copy-dir" href="public" />
-    <link data-trunk rel="rust" data-wasm-opt="z" />
-  </head>
-  <body></body>
+    <head>
+        <meta charset="utf-8" />
+        <title>Tauri + Leptos App</title>
+        <link data-trunk rel="css" href="styles.css" />
+        <link data-trunk rel="copy-dir" href="public" />
+        <!-- Ensure plugin JS is processed by Trunk (hashed + optional minify) BEFORE WASM init -->
+        <script
+            data-trunk
+            src="./src/js/ultranotification.js"
+            type="module"
+        ></script>
+        <link data-trunk rel="rust" data-wasm-opt="z" />
+        <!-- (Script moved above so WASM code can rely on window.__ULTRA__) -->
+    </head>
+    <body></body>
 </html>

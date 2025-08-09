@@ -8,6 +8,9 @@ Default permissions for the plugin
 - `allow-request-permissions`
 - `allow-set-show-notifications-in-foreground`
 - `allow-get-show-notifications-in-foreground`
+- `allow-show-notification`
+- `allow-registerListener`
+- `allow-unregister-listener`
 
 ## Permission Table
 
@@ -99,6 +102,32 @@ Denies the ping command without any pre-configured scope.
 <tr>
 <td>
 
+`ultranotification:allow-registerListener`
+
+</td>
+<td>
+
+Enables the registerListener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:deny-registerListener`
+
+</td>
+<td>
+
+Denies the registerListener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `ultranotification:allow-request-permissions`
 
 </td>
@@ -144,6 +173,58 @@ Enables the set_show_notifications_in_foreground command without any pre-configu
 <td>
 
 Denies the set_show_notifications_in_foreground command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:allow-show-notification`
+
+</td>
+<td>
+
+Enables the show_notification command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:deny-show-notification`
+
+</td>
+<td>
+
+Denies the show_notification command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:allow-unregister-listener`
+
+</td>
+<td>
+
+Enables the unregister_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:deny-unregister-listener`
+
+</td>
+<td>
+
+Denies the unregister_listener command without any pre-configured scope.
 
 </td>
 </tr>

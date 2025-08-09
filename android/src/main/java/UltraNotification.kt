@@ -29,6 +29,15 @@ import org.json.JSONObject
 
 val mainScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
+@InvokeArg data class SetShowNotificationsArgs(val show: Boolean = true)
+
+@InvokeArg
+data class ShowNotificationArgs(
+        val title: String? = null,
+        val body: String? = null,
+        val data: Map<String, String>? = null,
+)
+
 @TauriPlugin(
         permissions =
                 [
@@ -92,24 +101,41 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
     }
 
     fun handleNewToken(token: String) {
+        System.out.println("UltraNotification RAW onNewToken: $token")
         val data = JSObject()
         data.put("token", token)
         trigger("token-received", data)
     }
 
     fun handleMessage(message: RemoteMessage) {
-        val data = JSObject()
-        message.notification?.let {
-            val notification = JSObject()
-            notification.put("title", it.title)
-            notification.put("body", it.body)
-            data.put("notification", notification)
+        // Logging the full message (notification + data)
+        try {
+            val logTitle = message.notification?.title
+            val logBody = message.notification?.body
+            val logData = if (message.data.isNotEmpty()) message.data.toString() else "{}"
+            android.util.Log.w(
+                    "UltraNotification",
+                    "FCM message received: title=$logTitle body=$logBody data=$logData"
+            )
+        } catch (_: Exception) {
+            // swallow logging errors
         }
-        // data.put("data", message.data)
-        trigger("notification-received", data)
+        notificationReceived(
+                title = message.notification?.title,
+                body = message.notification?.body,
+                dataMap = message.data
+        )
+
         // Проверяем, нужно ли показывать уведомление в foreground
         if (shouldShowNotificationInForeground()) {
-            showNotification(message)
+            // Use unified helper for local display + event emission
+            val msgTitle = message.notification?.title ?: "Notification"
+            val msgBody = message.notification?.body ?: ""
+            showLocalNotification(
+                    title = msgTitle,
+                    body = msgBody,
+                    dataMap = message.data.ifEmpty { null }
+            )
         }
     }
 
@@ -136,35 +162,51 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
         return sharedPreferences.getBoolean(PREF_SHOW_IN_FOREGROUND, true)
     }
 
-    private fun showNotification(message: RemoteMessage) {
-        val notificationManager = NotificationManagerCompat.from(activity)
+    private fun notificationReceived(
+            title: String? = null,
+            body: String? = null,
+            dataMap: Map<String, String>? = null,
+    ) {
+        // Emit event (parity: include notification + optional data)
+        val payload =
+                JSObject().apply {
+                    val notif = JSObject()
+                    notif.put("title", title)
+                    notif.put("body", body)
+                    put("notification", notif)
+                    val dataObj = JSObject()
+                    dataObj.put("url", "/notification")
+                    dataMap?.forEach { (k, v) -> dataObj.put(k, v) }
+                    put("data", dataObj)
+                }
+        logPrettyNotificationReceived(notifTitle = title, notifBody = body, dataMap = dataMap)
+        trigger("notification-received", payload)
+    }
 
-        // Проверяем разрешения на уведомления
+    private fun showLocalNotification(
+            title: String,
+            body: String,
+            dataMap: Map<String, String>? = null,
+    ) {
+        val notificationManager = NotificationManagerCompat.from(activity)
         if (!notificationManager.areNotificationsEnabled()) {
             return
         }
 
-        val title = message.notification?.title ?: "Notification"
-        val body = message.notification?.body ?: ""
-
-        // Intent для открытия/фокуса приложения по клику
+        // Intent to focus app.
         val launchIntent =
                 Intent(activity, activity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     putExtra(EXTRA_ULTRA_NOTIFICATION, true)
-                    // Упаковываем payload (data + notification part) в JSON
                     val payloadJson = JSONObject()
                     val dataJson = JSONObject()
-                    for ((k, v) in message.data) {
-                        dataJson.put(k, v)
-                    }
+                    dataJson.put("url", "/notification")
+                    dataMap?.forEach { (k, v) -> dataJson.put(k, v) }
                     payloadJson.put("data", dataJson)
-                    message.notification?.let {
-                        val notifJson = JSONObject()
-                        notifJson.put("title", it.title)
-                        notifJson.put("body", it.body)
-                        payloadJson.put("notification", notifJson)
-                    }
+                    val notifJson = JSONObject()
+                    notifJson.put("title", title)
+                    notifJson.put("body", body)
+                    payloadJson.put("notification", notifJson)
                     putExtra(EXTRA_ULTRA_DATA, payloadJson.toString())
                 }
 
@@ -211,6 +253,33 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    // Pretty JSON logging helper (class scope)
+    private fun logPrettyNotificationReceived(
+            notifTitle: String?,
+            notifBody: String?,
+            dataMap: Map<String, String>?
+    ) {
+        try {
+            val root = org.json.JSONObject()
+
+            if (notifTitle != null || notifBody != null) {
+                val notifObj = org.json.JSONObject()
+                notifObj.put("title", notifTitle ?: org.json.JSONObject.NULL)
+                notifObj.put("body", notifBody ?: org.json.JSONObject.NULL)
+                root.put("notification", notifObj)
+            }
+
+            val dataObj = org.json.JSONObject()
+            dataMap?.forEach { (k, v) -> dataObj.put(k, v) }
+            root.put("data", dataObj)
+
+            val pretty = root.toString(2)
+            System.out.println("UltraNotification TRIGGER notification-received:\n$pretty")
+        } catch (_: Exception) {
+            // ignore json logging failures
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Обработка клика по уведомлению
@@ -246,5 +315,17 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    @InvokeArg data class SetShowNotificationsArgs(val show: Boolean = true)
+    @Command
+    fun showNotification(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(ShowNotificationArgs::class.java)
+            val title = args.title ?: "Hello world"
+            val body = args.body ?: "Body"
+            notificationReceived(title = title, body = body, dataMap = args.data)
+            showLocalNotification(title = title, body = body, dataMap = args.data)
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject("Failed to show notification", e)
+        }
+    }
 }

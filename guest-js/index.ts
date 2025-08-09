@@ -1,4 +1,8 @@
-import { invoke, addPluginListener, type PluginListener } from '@tauri-apps/api/core'
+import {
+  invoke,
+  addPluginListener,
+  type PluginListener,
+} from "@tauri-apps/api/core";
 
 export interface PushNotification {
   title?: string;
@@ -7,7 +11,7 @@ export interface PushNotification {
   badge?: number;
   sound?: string;
   channelId?: string; // Android
-  category?: string;  // iOS
+  category?: string; // iOS
 }
 
 export interface TokenResult {
@@ -22,38 +26,66 @@ export interface ForegroundSettings {
   show: boolean;
 }
 
+export interface NotificationClickPayload {
+  notification?: PushNotification;
+  data?: Record<string, any>;
+}
+
 // Core Functions
 export async function getToken(): Promise<TokenResult> {
-  return await invoke<TokenResult>('plugin:ultranotification|get_token');
+  return await invoke<TokenResult>("plugin:ultranotification|get_token");
 }
 
 export async function requestPermissions(): Promise<PermissionResult> {
-  return await invoke<PermissionResult>('plugin:ultranotification|request_permissions');
+  return await invoke<PermissionResult>(
+    "plugin:ultranotification|request_permissions",
+  );
 }
 
-export async function setShowNotificationsInForeground(show: boolean): Promise<void> {
-  return await invoke('plugin:ultranotification|set_show_notifications_in_foreground', { show });
+export async function setShowNotificationsInForeground(
+  show: boolean,
+): Promise<void> {
+  return await invoke(
+    "plugin:ultranotification|set_show_notifications_in_foreground",
+    { show },
+  );
 }
 
 export async function getShowNotificationsInForeground(): Promise<ForegroundSettings> {
-  return await invoke<ForegroundSettings>('plugin:ultranotification|get_show_notifications_in_foreground');
+  return await invoke<ForegroundSettings>(
+    "plugin:ultranotification|get_show_notifications_in_foreground",
+  );
 }
 
 // Event Listeners
 export async function onNotificationReceived(
-  handler: (notification: PushNotification) => void
+  handler: (notification: PushNotification) => void,
 ): Promise<PluginListener> {
-  return addPluginListener('ultranotification', 'notification-received', handler);
+  return addPluginListener(
+    "ultranotification",
+    "notification-received",
+    handler,
+  );
 }
 
 export async function onTokenReceived(
-  handler: (data: TokenResult) => void
+  handler: (data: TokenResult) => void,
 ): Promise<PluginListener> {
-  return addPluginListener('ultranotification', 'token-received', handler);
+  return addPluginListener("ultranotification", "token-received", handler);
 }
 
 export async function onPermissionStateChange(
-  handler: (data: PermissionResult) => void
+  handler: (data: PermissionResult) => void,
 ): Promise<PluginListener> {
-  return addPluginListener('ultranotification', 'permissionStateChange', handler);
+  return addPluginListener(
+    "ultranotification",
+    "permissionStateChange",
+    handler,
+  );
+}
+
+export async function onNotificationClick(
+  handler: (payload: NotificationClickPayload) => void,
+): Promise<PluginListener> {
+  return addPluginListener("ultranotification", "notification-click", handler);
 }

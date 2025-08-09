@@ -12,7 +12,6 @@ mod mobile;
 
 mod commands;
 mod error;
-mod models;
 
 pub use error::{Error, Result};
 
@@ -39,7 +38,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::get_token,
             commands::request_permissions,
             commands::set_show_notifications_in_foreground,
-            commands::get_show_notifications_in_foreground
+            commands::get_show_notifications_in_foreground,
+            commands::show_notification
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

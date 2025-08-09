@@ -1,7 +1,7 @@
 use serde::de::DeserializeOwned;
-use tauri::{plugin::PluginApi, AppHandle, Runtime};
+use tauri::{plugin::PluginApi, AppHandle, Emitter, Runtime};
 
-use crate::models::*;
+use models::*;
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     app: &AppHandle<R>,
@@ -36,5 +36,25 @@ impl<R: Runtime> Ultranotification<R> {
     pub fn get_show_notifications_in_foreground(&self) -> crate::Result<bool> {
         // Desktop implementation - always return true
         Ok(true)
+    }
+
+    pub async fn show_notification(&self, notification: PushNotification) -> crate::Result<()> {
+        // Mimic push reception by emitting the same event structure used elsewhere.
+        let data_json = serde_json::json!({ "url": "/notification" });
+        self.0.emit(
+            "notification-received",
+            NotificationPayload {
+                notification: Some(NotificationContent {
+                    title: notification.title,
+                    body: notification.body,
+                }),
+                data: data_json,
+            },
+        )?;
+        Ok(())
+    }
+
+    pub async fn clear_notifications(&self) -> crate::Result<()> {
+        Err(crate::Error::Unimplemented)
     }
 }

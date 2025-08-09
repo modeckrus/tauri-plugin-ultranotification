@@ -1,6 +1,6 @@
-use crate::app::context::AppContext;
 use crate::app::listeners::setup_notification_listeners;
 use crate::app::tauri_api;
+use crate::app::{context::AppContext, tauri_api::show_notification};
 use leptos::prelude::*;
 use leptos::reactive::spawn_local;
 use leptos_router::{components::A, hooks::use_navigate};
@@ -8,22 +8,32 @@ use leptos_router::{components::A, hooks::use_navigate};
 #[component]
 pub fn HomePage() -> impl IntoView {
     // Create shared signals
-    let ctx = AppContext::new();
-    provide_context(ctx.clone());
+    let ctx = expect_context::<AppContext>();
     let navigate = use_navigate();
-    // Setup listeners once at mount
-    Effect::new(move |_| {
-        let ctx_clone = ctx.clone();
-        let nav = {
-            let navigate = navigate.clone();
-            move |url: &str| {
-                navigate(url, Default::default());
+    // Setup listeners once at mount (no storage of handles to avoid Send/Sync bounds in wasm)
+    {
+        use std::cell::Cell;
+        use std::rc::Rc;
+        let mounted = Rc::new(Cell::new(false));
+        let mounted_check = mounted.clone();
+        Effect::new(move |_| {
+            if !mounted_check.get() {
+                mounted_check.set(true);
+                let ctx_clone = ctx.clone();
+                let nav = {
+                    let navigate = navigate.clone();
+                    move |url: &str| {
+                        leptos::logging::warn!("Navigation requested");
+                        // navigate(url, Default::default());
+                    }
+                };
+                spawn_local(async move {
+                    // Ignore handles; they live for app lifetime
+                    let _ = setup_notification_listeners(ctx_clone, nav.clone()).await;
+                });
             }
-        };
-        spawn_local(async move {
-            setup_notification_listeners(ctx_clone, nav.clone()).await;
         });
-    });
+    }
 
     let get_token = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
@@ -116,11 +126,21 @@ pub fn HomePage() -> impl IntoView {
         ctx.status_msg.set("Notifications log cleared".to_string());
     };
 
+    let click_show_notification = move |ev: leptos::ev::MouseEvent| {
+        ev.prevent_default();
+        spawn_local(async move {
+            if let Err(err) = show_notification().await {
+                leptos::logging::error!("Error showing notification: {}", err);
+            }
+        });
+    };
+
     view! {
         <main class="container">
             <h1>"Firebase Notifications Demo"</h1>
             <p class="description">"Demo for Firebase push notifications with foreground control"</p>
             <A href="/notification">"Go to Notification Page"</A>
+            <button type="button" class="btn btn-danger" on:click=click_show_notification>"Show Notifications"</button>
             <div class="actions">
                 <div class="action-group">
                     <h3>"Basic Functions"</h3>

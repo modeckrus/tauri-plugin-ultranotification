@@ -57,6 +57,7 @@ async function initPermissions() {
 | `request_permissions` | Запросить разрешения |
 | `set_show_notifications_in_foreground` | Установить поведение показа уведомлений в foreground |
 | `get_show_notifications_in_foreground` | Узнать текущие настройки |
+| `show_notification` | Показать локальное тестовое уведомление |
 
 ## Feature flags
 (пока не используются, зарезервировано для будущих возможностей)
