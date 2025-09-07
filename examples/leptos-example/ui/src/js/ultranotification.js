@@ -58,6 +58,10 @@ async function requestPermissions() {
   return invoke("plugin:ultranotification|request_permissions");
 }
 
+async function checkPermission() {
+  return invoke("plugin:ultranotification|check_permission");
+}
+
 async function setShowNotificationsInForeground(show) {
   await invoke(
     "plugin:ultranotification|set_show_notifications_in_foreground",
@@ -104,6 +108,7 @@ const api = {
   ...existing,
   getToken,
   requestPermissions,
+  checkPermission,
   setShowNotificationsInForeground,
   getShowNotificationsInForeground,
   onNotificationReceived,
@@ -120,6 +125,7 @@ if (typeof window !== "undefined") {
 export {
   getToken,
   requestPermissions,
+  checkPermission,
   setShowNotificationsInForeground,
   getShowNotificationsInForeground,
   onNotificationReceived,

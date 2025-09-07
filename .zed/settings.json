@@ -7,12 +7,12 @@
           "enable": true
         }
       }
-    },
-    "kotlin-lsp": {
-      "binary": {
-        "path": "kotlin-lsp",
-        "arguments": ["--stdio"]
-      }
     }
+    // "kotlin-lsp": {
+    //   "binary": {
+    //     "path": "kotlin-lsp",
+    //     "arguments": ["--stdio"]
+    //   }
+    // }
   }
 }

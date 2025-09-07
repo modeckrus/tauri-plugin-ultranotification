@@ -56,6 +56,12 @@ export async function requestPermissions(): Promise<PermissionResult> {
   );
 }
 
+export async function checkPermission(): Promise<PermissionResult> {
+  return await invoke<PermissionResult>(
+    "plugin:ultranotification|check_permission",
+  );
+}
+
 export async function setShowNotificationsInForeground(
   show: boolean,
 ): Promise<void> {

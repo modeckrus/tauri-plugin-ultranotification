@@ -17,6 +17,11 @@ pub(crate) async fn request_permissions<R: Runtime>(
 }
 
 #[command]
+pub(crate) async fn check_permission<R: Runtime>(app: AppHandle<R>) -> Result<PermissionResponse> {
+    app.ultranotification().check_permission()
+}
+
+#[command]
 pub(crate) async fn set_show_notifications_in_foreground<R: Runtime>(
     app: AppHandle<R>,
     show: bool,

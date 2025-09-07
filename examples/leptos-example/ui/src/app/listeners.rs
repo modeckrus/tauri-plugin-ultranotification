@@ -18,44 +18,13 @@ where
     ctx.status_msg
         .set("Setting up notification listeners...".to_string());
     let mut handles = ActiveListeners::new();
-
-    // 1. Replay buffered events before registering live listeners
-    if let Ok(buffered) = tauri_api::drain_events().await {
-        for ev in buffered {
-            match ev.r#type.as_str() {
-                "notification-received" => {
-                    if let Ok(parsed) =
-                        serde_json::from_value::<NotificationPayload>(ev.payload.clone())
-                    {
-                        handle_notification_received(&ctx, &nav, parsed);
-                    }
-                }
-                "token-received" => {
-                    if let Ok(parsed) = serde_json::from_value::<TokenPayload>(ev.payload.clone()) {
-                        ctx.token_msg.set(format!("Token: {}", parsed.token));
-                    }
-                }
-                "notification-click" => {
-                    if let Ok(parsed) =
-                        serde_json::from_value::<NotificationPayload>(ev.payload.clone())
-                    {
-                        handle_notification_click(&ctx, parsed);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    // 2. Register live listeners
-
     // notification-received
     {
         let ctx_clone = ctx.clone();
         let nav_fn = nav.clone();
         let h = tauri_api::on_notification_received(
             move |notification_payload: NotificationPayload| {
-                handle_notification_received(&ctx_clone, &nav_fn, notification_payload);
+                handle_notification_received(&ctx_clone, notification_payload);
             },
         )
         .await;
@@ -97,7 +66,7 @@ where
     {
         let ctx_clone4 = ctx.clone();
         if let Ok(l) = tauri_api::on_notification_click(move |payload: NotificationPayload| {
-            handle_notification_click(&ctx_clone4, payload);
+            handle_notification_click(&ctx_clone4, &nav, payload);
         })
         .await
         {
@@ -120,13 +89,66 @@ impl ActiveListeners {
     }
 }
 
+/// Запускает бесконечный опрос `drain_events` каждые 500 мс.
+/// Логи выводятся только если буфер не пуст.
+pub fn start_drain_events_polling(ctx: AppContext, nav: impl Fn(&str) + Clone + 'static) {
+    use gloo_timers::future::sleep;
+    use leptos::reactive::spawn_local;
+    use std::time::Duration;
+
+    // Контекст сейчас не используется внутри, но оставляем на будущее (например,
+    // для записи событий в сигналы). Если пока не нужен, можно убрать параметр.
+    let _ = ctx;
+
+    spawn_local(async move {
+        loop {
+            match tauri_api::drain_events().await {
+                Ok(events) => {
+                    if !events.is_empty() {
+                        for ev in &events {
+                            leptos::logging::warn!(
+                                "[poll drain_events] type={} ts={} payload={}",
+                                ev.r#type,
+                                ev.timestamp,
+                                ev.payload
+                            );
+                            if ev.delivered == Some(false) {
+                                continue;
+                            }
+                            match ev.r#type.as_str() {
+                                "notification-received" => {
+                                    handle_notification_received(
+                                        &ctx,
+                                        serde_json::from_value(ev.payload.clone()).unwrap(),
+                                    );
+                                }
+                                "notification-click" => {
+                                    handle_notification_click(
+                                        &ctx,
+                                        &nav,
+                                        serde_json::from_value(ev.payload.clone()).unwrap(),
+                                    );
+                                }
+
+                                _ => {
+                                    leptos::logging::warn!("Unknown event type: {}", ev.r#type);
+                                }
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    leptos::logging::error!("drain_events poll error: {e}");
+                }
+            }
+            sleep(Duration::from_millis(500)).await;
+        }
+    });
+}
+
 // --- Helper handlers (shared by replay + live listeners) ---
 
-fn handle_notification_received<F: Fn(&str)>(
-    ctx: &AppContext,
-    nav: &F,
-    notification_payload: NotificationPayload,
-) {
+fn handle_notification_received(ctx: &AppContext, notification_payload: NotificationPayload) {
     leptos::logging::warn!("on_notification_received: {:?}", notification_payload);
     let mut log_entry = String::new();
     if let Some(notif) = &notification_payload.notification {
@@ -142,8 +164,22 @@ fn handle_notification_received<F: Fn(&str)>(
     logs.push(log_entry.clone());
     ctx.notifications_log.set(logs);
     ctx.last_notification.set(log_entry);
+}
 
-    if let Some(url_val) = notification_payload
+fn handle_notification_click<F: Fn(&str)>(ctx: &AppContext, nav: &F, payload: NotificationPayload) {
+    let mut log_entry = String::from("Click: ");
+    if let Some(notif) = &payload.notification {
+        log_entry.push_str(&format!(
+            "{} - {}",
+            notif.title.clone().unwrap_or_default(),
+            notif.body.clone().unwrap_or_default()
+        ));
+    }
+    let mut logs = ctx.notifications_log.get_untracked();
+    logs.push(log_entry.clone());
+    ctx.notifications_log.set(logs);
+    ctx.last_notification.set(log_entry);
+    if let Some(url_val) = payload
         .data
         .as_object()
         .and_then(|m| m.get("url"))
@@ -153,19 +189,4 @@ fn handle_notification_received<F: Fn(&str)>(
             nav(url_val);
         }
     }
-}
-
-fn handle_notification_click(ctx: &AppContext, payload: NotificationPayload) {
-    let mut log_entry = String::from("Click: ");
-    if let Some(notif) = &payload.notification {
-        log_entry.push_str(&format!(
-            "{} - {}",
-            notif.title.clone().unwrap_or_default(),
-            notif.body.clone().unwrap_or_default()
-        ));
-    }
-    let mut logs = ctx.notifications_log.get();
-    logs.push(log_entry.clone());
-    ctx.notifications_log.set(logs);
-    ctx.last_notification.set(log_entry);
 }

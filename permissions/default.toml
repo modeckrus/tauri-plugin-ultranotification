@@ -3,6 +3,7 @@ description = "Default permissions for the plugin"
 permissions = [
     "allow-get-token",
     "allow-request-permissions",
+    "allow-check-permission",
     "allow-set-show-notifications-in-foreground",
     "allow-get-show-notifications-in-foreground",
     "allow-show-notification",

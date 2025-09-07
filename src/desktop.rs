@@ -28,6 +28,13 @@ impl<R: Runtime> Ultranotification<R> {
         })
     }
 
+    pub fn check_permission(&self) -> crate::Result<PermissionResponse> {
+        // Desktop implementation - always return granted without requesting
+        Ok(PermissionResponse {
+            permission_state: "granted".to_string(),
+        })
+    }
+
     pub fn set_show_notifications_in_foreground(&self, _show: bool) -> crate::Result<()> {
         // Desktop implementation - no-op
         Ok(())

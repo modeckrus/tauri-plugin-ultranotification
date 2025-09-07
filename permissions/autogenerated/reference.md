@@ -6,6 +6,7 @@ Default permissions for the plugin
 
 - `allow-get-token`
 - `allow-request-permissions`
+- `allow-check-permission`
 - `allow-set-show-notifications-in-foreground`
 - `allow-get-show-notifications-in-foreground`
 - `allow-show-notification`
@@ -21,6 +22,32 @@ Default permissions for the plugin
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`ultranotification:allow-check-permission`
+
+</td>
+<td>
+
+Enables the check_permission command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ultranotification:deny-check-permission`
+
+</td>
+<td>
+
+Denies the check_permission command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

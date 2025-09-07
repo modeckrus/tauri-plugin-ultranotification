@@ -44,6 +44,12 @@ impl<R: Runtime> Ultranotification<R> {
             .map_err(Into::into)
     }
 
+    pub fn check_permission(&self) -> crate::Result<PermissionResponse> {
+        self.plugin
+            .run_mobile_plugin("checkPermission", ())
+            .map_err(Into::into)
+    }
+
     pub fn set_show_notifications_in_foreground(&self, show: bool) -> crate::Result<()> {
         self.plugin
             .run_mobile_plugin::<()>(

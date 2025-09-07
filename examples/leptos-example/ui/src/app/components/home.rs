@@ -1,4 +1,4 @@
-use crate::app::listeners::setup_notification_listeners;
+use crate::app::listeners::{setup_notification_listeners, start_drain_events_polling};
 use crate::app::tauri_api;
 use crate::app::{context::AppContext, tauri_api::show_notification};
 use leptos::prelude::*;
@@ -24,12 +24,31 @@ pub fn HomePage() -> impl IntoView {
                     let navigate = navigate.clone();
                     move |url: &str| {
                         leptos::logging::warn!("Navigation requested");
-                        // navigate(url, Default::default());
+                        navigate(url, Default::default());
                     }
                 };
                 spawn_local(async move {
                     // Ignore handles; they live for app lifetime
-                    let _ = setup_notification_listeners(ctx_clone, nav.clone()).await;
+                    let _ = setup_notification_listeners(ctx_clone.clone(), nav.clone()).await;
+                    // Start periodic drain_events polling
+                    start_drain_events_polling(ctx_clone.clone(), nav.clone());
+
+                    // Check permissions on startup
+                    match tauri_api::check_permission().await {
+                        Ok(resp) => {
+                            ctx_clone
+                                .permission_msg
+                                .set(format!("Permission: {}", resp.permission_state));
+                            ctx_clone
+                                .status_msg
+                                .set("Permission status loaded".to_string());
+                        }
+                        Err(e) => {
+                            ctx_clone
+                                .status_msg
+                                .set(format!("Failed to check permission on startup: {e}"));
+                        }
+                    }
                 });
             }
         });
@@ -62,6 +81,24 @@ pub fn HomePage() -> impl IntoView {
                 Ok(resp) => {
                     ctx.status_msg
                         .set("Permission request completed!".to_string());
+                    ctx.permission_msg
+                        .set(format!("Permission: {}", resp.permission_state));
+                }
+                Err(e) => ctx.status_msg.set(format!("Error: {e}")),
+            }
+        });
+    };
+
+    let check_permission = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let ctx = ctx.clone();
+        spawn_local(async move {
+            ctx.status_msg
+                .set("Checking notification permissions...".to_string());
+            match tauri_api::check_permission().await {
+                Ok(resp) => {
+                    ctx.status_msg
+                        .set("Permission check completed!".to_string());
                     ctx.permission_msg
                         .set(format!("Permission: {}", resp.permission_state));
                 }
@@ -147,8 +184,11 @@ pub fn HomePage() -> impl IntoView {
                     <form on:submit=get_token>
                         <button type="submit" class="btn btn-primary">"Get Firebase Token"</button>
                     </form>
+                    <form on:submit=check_permission>
+                        <button type="submit" class="btn btn-secondary">"Check Permissions"</button>
+                    </form>
                     <form on:submit=request_permissions>
-                        <button type="submit" class="btn btn-secondary">"Request Permissions"</button>
+                        <button type="submit" class="btn btn-warning">"Request Permissions"</button>
                     </form>
                 </div>
                 <div class="action-group">

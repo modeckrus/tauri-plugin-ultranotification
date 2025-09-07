@@ -22,6 +22,9 @@ extern "C" {
     async fn requestPermissions() -> JsValue;
 
     #[wasm_bindgen(js_namespace = ["window", "__ULTRA__"])]
+    async fn checkPermission() -> JsValue;
+
+    #[wasm_bindgen(js_namespace = ["window", "__ULTRA__"])]
     async fn setShowNotificationsInForeground(show: bool);
 
     #[wasm_bindgen(js_namespace = ["window", "__ULTRA__"])]
@@ -193,6 +196,11 @@ pub async fn get_token() -> Result<TokenResponse, ApiError> {
 
 pub async fn request_permissions() -> Result<PermissionResponse, ApiError> {
     let js_val = requestPermissions().await;
+    from_value(js_val).map_err(ApiError::Deserialize)
+}
+
+pub async fn check_permission() -> Result<PermissionResponse, ApiError> {
+    let js_val = checkPermission().await;
     from_value(js_val).map_err(ApiError::Deserialize)
 }
 

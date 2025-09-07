@@ -53,11 +53,22 @@ async function getToken(): Promise<TokenResult> {
 }
 
 async function requestPermissions(): Promise<PermissionResult> {
-  return invoke<PermissionResult>("plugin:ultranotification|request_permissions");
+  return invoke<PermissionResult>(
+    "plugin:ultranotification|request_permissions",
+  );
 }
 
-async function setShowNotificationsInForeground(show: boolean): Promise<ForegroundSettings> {
-  await invoke("plugin:ultranotification|set_show_notifications_in_foreground", { show });
+async function checkPermission(): Promise<PermissionResult> {
+  return invoke<PermissionResult>("plugin:ultranotification|check_permission");
+}
+
+async function setShowNotificationsInForeground(
+  show: boolean,
+): Promise<ForegroundSettings> {
+  await invoke(
+    "plugin:ultranotification|set_show_notifications_in_foreground",
+    { show },
+  );
   // We assume backend echoes the final state via returned ForegroundSettings
   return { show };
 }
@@ -68,7 +79,9 @@ async function getShowNotificationsInForeground(): Promise<ForegroundSettings> {
   );
 }
 
-async function showNotification(options?: ShowNotificationOptions): Promise<void> {
+async function showNotification(
+  options?: ShowNotificationOptions,
+): Promise<void> {
   // Backend command currently accepts optional payload; if supplied serialize shape
   const payload = options
     ? {
@@ -91,6 +104,7 @@ declare global {
     __ULTRA__?: {
       getToken: typeof getToken;
       requestPermissions: typeof requestPermissions;
+      checkPermission: typeof checkPermission;
       setShowNotificationsInForeground: typeof setShowNotificationsInForeground;
       getShowNotificationsInForeground: typeof getShowNotificationsInForeground;
       showNotification: typeof showNotification;
@@ -101,6 +115,7 @@ declare global {
 window.__ULTRA__ = {
   getToken,
   requestPermissions,
+  checkPermission,
   setShowNotificationsInForeground,
   getShowNotificationsInForeground,
   showNotification,

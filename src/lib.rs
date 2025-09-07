@@ -37,6 +37,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             commands::get_token,
             commands::request_permissions,
+            commands::check_permission,
             commands::set_show_notifications_in_foreground,
             commands::get_show_notifications_in_foreground,
             commands::show_notification,

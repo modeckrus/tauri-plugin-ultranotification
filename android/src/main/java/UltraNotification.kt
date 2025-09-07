@@ -112,24 +112,9 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
 
     private fun drainBufferInternal(): List<JSObject> =
             synchronized(bufferLock) {
-                // Drain ONLY events with delivered == false
-                val (undelivered, delivered) =
-                        eventBuffer.partition {
-                            try {
-                                !it.getBoolean("delivered")
-                            } catch (_: Exception) {
-                                true
-                            }
-                        }
-                // Keep delivered events (still bounded)
+                val drained = eventBuffer.toList()
                 eventBuffer.clear()
-                // Re-add delivered (truncate if needed to MAX_BUFFER_SIZE)
-                val keep =
-                        if (delivered.size > MAX_BUFFER_SIZE) {
-                            delivered.takeLast(MAX_BUFFER_SIZE)
-                        } else delivered
-                eventBuffer.addAll(keep)
-                undelivered
+                drained
             }
 
     @Command
@@ -218,6 +203,22 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun checkPermission(invoke: Invoke) {
+        try {
+            val permissions = JSObject()
+            val state = getPermissionState("notifications")
+            permissions.put("permissionState", state.toString().lowercase())
+
+            val result = JSObject()
+            result.put("permissionState", state.toString().lowercase())
+            invoke.resolve(result)
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "checkPermission failed", e)
+            invoke.reject("Failed to check permissions", e)
+        }
+    }
+
+    @Command
     fun setShowNotificationsInForeground(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(SetShowNotificationsArgs::class.java)
@@ -282,7 +283,7 @@ class UltraNotification(private val activity: Activity) : Plugin(activity) {
             val logTitle = message.notification?.title
             val logBody = message.notification?.body
             val logData = if (message.data.isNotEmpty()) message.data.toString() else "{}"
-            android.util.Log.d(
+            android.util.Log.i(
                     TAG,
                     "FCM message received: title=$logTitle body=$logBody data=$logData"
             )

@@ -295,6 +295,18 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the check_permission command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-check-permission",
+          "markdownDescription": "Enables the check_permission command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the check_permission command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-check-permission",
+          "markdownDescription": "Denies the check_permission command without any pre-configured scope."
+        },
+        {
           "description": "Enables the drain_events command without any pre-configured scope.",
           "type": "string",
           "const": "allow-drain-events",
@@ -403,10 +415,10 @@
           "markdownDescription": "Denies the unregister_listener command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-get-token`\n- `allow-request-permissions`\n- `allow-set-show-notifications-in-foreground`\n- `allow-get-show-notifications-in-foreground`\n- `allow-show-notification`\n- `allow-drain-events`\n- `allow-registerListener`\n- `allow-unregister-listener`",
+          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-get-token`\n- `allow-request-permissions`\n- `allow-check-permission`\n- `allow-set-show-notifications-in-foreground`\n- `allow-get-show-notifications-in-foreground`\n- `allow-show-notification`\n- `allow-drain-events`\n- `allow-registerListener`\n- `allow-unregister-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-get-token`\n- `allow-request-permissions`\n- `allow-set-show-notifications-in-foreground`\n- `allow-get-show-notifications-in-foreground`\n- `allow-show-notification`\n- `allow-drain-events`\n- `allow-registerListener`\n- `allow-unregister-listener`"
+          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-get-token`\n- `allow-request-permissions`\n- `allow-check-permission`\n- `allow-set-show-notifications-in-foreground`\n- `allow-get-show-notifications-in-foreground`\n- `allow-show-notification`\n- `allow-drain-events`\n- `allow-registerListener`\n- `allow-unregister-listener`"
         }
       ]
     }
