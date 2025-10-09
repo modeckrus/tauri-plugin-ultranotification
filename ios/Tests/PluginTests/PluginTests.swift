@@ -1,8 +1,8 @@
 import XCTest
-@testable import ExamplePlugin
+@testable import tauri_plugin_ultranotification
 
-final class ExamplePluginTests: XCTestCase {
+final class UltraNotificationTests: XCTestCase {
     func testExample() throws {
-        let plugin = ExamplePlugin()
+        let plugin = UltraNotification()
     }
 }
