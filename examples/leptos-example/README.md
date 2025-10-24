@@ -5,7 +5,7 @@
 ## Настройка Firebase
 
 1. Создайте проект в [Firebase Console](https://console.firebase.google.com/)
-2. Добавьте Android приложение с package name: `com.modeck.leptos_example`
+2. Добавьте Android приложение с package name: `com.modeck.autoservice`
 3. Скачайте `google-services.json` файл
 4. Замените файл `src-tauri/gen/android/app/google-services.json` на скачанный
 

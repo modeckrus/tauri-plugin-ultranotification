@@ -1,0 +1,4 @@
+[tasks.ios]
+script = "cargo tauri ios dev --host 10.7.0.10 --release --no-dev-server --no-watch --no-dev-server-wait"
+[tasks.ios-serve]
+script = "cd ui && trunk serve --address 10.7.0.10 --port 1420"
